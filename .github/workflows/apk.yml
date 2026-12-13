@@ -13,6 +13,13 @@ jobs:
           mkdir -p ~/.gradle/init.d
           cat > ~/.gradle/init.d/mirror.gradle <<'EOF'
           def m = 'https://maven-central.storage-download.googleapis.com/maven2/'
+          def fix = { repos ->
+            repos.configureEach { r ->
+              if (r instanceof MavenArtifactRepository && r.url.toString().contains('repo.maven.apache.org')) {
+                r.url = uri(m)
+              }
+            }
+          }
           beforeSettings { s ->
             s.pluginManagement.repositories {
               maven { url = uri(m) }
@@ -20,9 +27,10 @@ jobs:
               gradlePluginPortal()
             }
           }
+          settingsEvaluated { s -> fix(s.dependencyResolutionManagement.repositories) }
           allprojects {
-            buildscript.repositories { maven { url = uri(m) }; google() }
-            repositories { maven { url = uri(m) }; google() }
+            fix(buildscript.repositories)
+            fix(repositories)
           }
           EOF
       - run: |
