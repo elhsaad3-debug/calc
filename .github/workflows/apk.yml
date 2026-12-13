@@ -10,6 +10,22 @@ jobs:
       - uses: subosito/flutter-action@v2
         with: {channel: stable}
       - run: |
+          mkdir -p ~/.gradle/init.d
+          cat > ~/.gradle/init.d/mirror.gradle <<'EOF'
+          def m = 'https://maven-central.storage-download.googleapis.com/maven2/'
+          beforeSettings { s ->
+            s.pluginManagement.repositories {
+              maven { url = uri(m) }
+              google()
+              gradlePluginPortal()
+            }
+          }
+          allprojects {
+            buildscript.repositories { maven { url = uri(m) }; google() }
+            repositories { maven { url = uri(m) }; google() }
+          }
+          EOF
+      - run: |
           flutter create --org com.yourname calc
           cp main.dart calc/lib/main.dart
           rm -rf calc/test
